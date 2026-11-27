@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"log"
 	"net/http"
 	"os"
@@ -18,6 +19,7 @@ func launchServer() {
 	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/logout", logoutHandler)
 	mux.HandleFunc("/protected", protectedRouteHandler)
+	mux.HandleFunc("/buttons", buttonsHandler)
 	mux.HandleFunc("/ws", wsHandler)
 	mux.Handle("/", http.FileServer(http.Dir(dir)))
 
@@ -25,7 +27,6 @@ func launchServer() {
 	log.Println("Serving app at " + getLanIp() + port)
 	generateQr("http://" + getLanIp() + port)
 
-	log.Fatal(http.ListenAndServe(":8080", mux))
 
 	log.Fatal(http.ListenAndServe(port, mux))
 }
@@ -44,7 +45,7 @@ var upgrader = websocket.Upgrader{
 
 func wsHandler(w http.ResponseWriter, r *http.Request) {
 
-	if err := Authorize(r); err != nil {
+	if _, err := Authorize(r); err != nil {
 		err := http.StatusUnauthorized
 		http.Error(w, "Unauthorized", err)
 		return
@@ -69,4 +70,28 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 		buttonDecoder(string(message))
 
 	}
+}
+
+func buttonsHandler(w http.ResponseWriter, r *http.Request) {
+	log.Println(r)
+
+	if r.Method != http.MethodGet {
+		err := http.StatusMethodNotAllowed
+		http.Error(w, "invalid request method", err)
+		return
+	}
+	var userID int
+	var err error
+	if userID, err = Authorize(r); err != nil {
+		err := http.StatusUnauthorized
+		http.Error(w, "Unauthorized", err)
+		return
+	}
+
+	response, err := getUserButtons(ctx, userID)
+	if err != nil {
+		return
+	}
+
+	json.NewEncoder(w).Encode(response)
 }

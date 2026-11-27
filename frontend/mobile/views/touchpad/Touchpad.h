@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QDateTime>
 #include <QJsonObject>
+#include <QPushButton>
 
 #include "Scrollbar.h"
 
@@ -28,6 +29,9 @@ protected:
     void keyReleaseEvent(QKeyEvent *event) override;
     */
     void textEdited();
+
+public slots:
+    void generateButtons(QJsonObject buttonInfo);
 signals:
     /*void TouchpadMoved(QPoint delta);
     void Scrolled(float delta);
@@ -35,6 +39,7 @@ signals:
     */
     void InputEvent(QJsonObject event);
 private:
+    QVector<QPushButton*> l_buttons;
     QString lastSavedString;
     QPoint lastMousePosition{0, 0};
     qint64 lastMousePressTime;

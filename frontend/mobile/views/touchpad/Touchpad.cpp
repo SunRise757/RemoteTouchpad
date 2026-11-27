@@ -1,6 +1,8 @@
 #include "Touchpad.h"
 #include "ui_Touchpad.h"
 #include "components/Scrollbar.h"
+#include <QVector>
+#include <QJsonArray>
 
 #include <QMouseEvent>
 
@@ -41,9 +43,14 @@ Touchpad::Touchpad(QWidget *parent)
                 {"dy", delta}
             });
     });
+    connect(ui->openKeyboard, &QPushButton::clicked,
+        this, [this](){
+            ui->lineEdit->setFocus(Qt::OtherFocusReason);
+        });
 
     connect(ui->lineEdit, &QLineEdit::editingFinished,
         this, &Touchpad::textEdited);
+
 }
 
 Touchpad::~Touchpad(){
@@ -70,7 +77,6 @@ void Touchpad::mouseReleaseEvent(QMouseEvent *event) {
 
     QWidget::mouseReleaseEvent(event);
 }
-
 
 void Touchpad::mouseMoveEvent(QMouseEvent *event) {
 
@@ -128,4 +134,60 @@ void Touchpad::textEdited(){
             {"type", "string"},
             {"string", text}
         });
+}
+
+void Touchpad::generateButtons(QJsonObject buttonInfo) {
+    if (buttonInfo.contains("bottom")) {
+        //int i = ui->buttonsLayoutBottom->children().size() - 1;
+        //if (i < 0) i = 0;
+        auto bottom = buttonInfo["bottom"].toArray();
+        for (auto button : bottom) {
+            l_buttons.append(new QPushButton(button.toString()));
+            l_buttons.last()->setText(button.toString());
+            Qt::Alignment a = Qt::Alignment()
+               | Qt::AlignRight
+               | Qt::AlignVCenter;
+      
+            ui->buttonsLayoutBottom->insertWidget(
+                ui->buttonsLayoutBottom->count() - 1, 
+                l_buttons.last(), 0, a);
+        }
+    }
+    if (buttonInfo.contains("left")) {
+        auto left = buttonInfo["left"].toArray();
+        for (auto button : left) {
+            l_buttons.append(new QPushButton(button.toString()));
+            l_buttons.last()->setText(button.toString());
+            ui->buttonsLayoutLeft->addWidget(l_buttons.last());
+        }
+    }
+
+    if (buttonInfo.contains("right")) {
+        auto right = buttonInfo["right"].toArray();
+        for (auto button : right) {
+            l_buttons.append(new QPushButton(button.toString()));
+            l_buttons.last()->setText(button.toString());
+            ui->buttonsLayoutRight->addWidget(l_buttons.last());
+        }
+    }
+
+
+    for(auto button : l_buttons) {
+        button->setMaximumSize(60, 30);
+        connect(button, &QPushButton::pressed, this, [this, &button]() {
+            emit InputEvent(QJsonObject{
+                {"type", "key"},
+                {"key", button->objectName()},
+                {"event", "press"}
+        });
+        });
+
+        connect(button, &QPushButton::released, this, [this, &button]() {
+            emit InputEvent(QJsonObject{
+                {"type", "key"},
+                {"key", button->objectName()},
+                {"event", "release"}
+        });
+        });
+    }
 }

@@ -21,10 +21,14 @@ public:
     void wsHandle();
     void clearTokenFromUrl() const;
     QString registerToken;
+    
+public slots:
+    void requestButtons();
 
 signals:
     void loginSuccessful();
     void registerSuccessful();
+    void buttonsUpdate(QJsonObject buttons);
 
 private:
     QNetworkAccessManager *manager;

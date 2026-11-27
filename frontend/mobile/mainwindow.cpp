@@ -42,6 +42,12 @@ MainWindow::MainWindow(QWidget *parent)
         serv->wsHandle();
     });
     
+    connect(serv, &ServerConnection::buttonsUpdate,
+        ui->touchpad, &Touchpad::generateButtons);
+
+
+    //tries to login
+    serv->protectedRoute();
 
     //touchpad
     connect(touchpad, &Touchpad::InputEvent,

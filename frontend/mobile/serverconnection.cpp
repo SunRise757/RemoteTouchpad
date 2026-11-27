@@ -39,7 +39,8 @@ ServerConnection::ServerConnection(QObject *parent)
     , lastConnectedUrl(getWebsocketUrl())
     , registerToken(getRegisterToken())
 {
-    
+    connect(this, &ServerConnection::loginSuccessful, 
+    this, &ServerConnection::requestButtons);
 }
 
 QUrl ServerConnection::getWebsocketUrl(){
@@ -191,29 +192,11 @@ void ServerConnection::login(QString username, QString password) {
 }
 
 void ServerConnection::protectedRoute(){
-    
-    //this is a test
     QUrl url = getUrl();
     url.setPath("/protected");
-    //url.setPath("/ws");
-    qDebug() << "url = " << url;
+          
     QNetworkRequest request(url);
-
-    request.setHeader(
-        QNetworkRequest::ContentTypeHeader,
-        "application/x-www-form-urlencoded"
-    );
-    request.setRawHeader("X-CSRF-Token", csrfToken());
-    
     QUrlQuery form;
-    form.addQueryItem("username", "admin");
-    //form.addQueryItem("password", password);
-    
-    QJsonObject data = QJsonObject{
-        {"username", "admin"}//, 
-        //{"password", password}
-    };
-    
     QNetworkReply *reply = manager->post(
         request, 
         form.query(QUrl::FullyEncoded).toUtf8()
@@ -221,7 +204,6 @@ void ServerConnection::protectedRoute(){
     
     connect(reply, &QNetworkReply::finished, 
         this, [this, reply]() {
-        
         
         if (reply->error() == QNetworkReply::NoError) {
             
@@ -235,6 +217,52 @@ void ServerConnection::protectedRoute(){
                 qDebug() << "Error parsing JSON:" << js.errorString();
             }
             
+            if (data["success"].toBool()){
+                qDebug() << "Login successful";
+                emit loginSuccessful();
+            }
+            
+
+        } else {
+            qWarning() << reply->errorString();
+        }
+        reply->deleteLater();
+    });
+}
+
+void ServerConnection::requestButtons() {
+    QUrl url = getUrl();
+    url.setPath("/buttons");
+          
+    QNetworkRequest request(url);
+    QUrlQuery form;
+    QNetworkReply *reply = manager->get(
+        request, 
+        form.query(QUrl::FullyEncoded).toUtf8()
+    );
+    
+    connect(reply, &QNetworkReply::finished, 
+        this, [this, reply]() {
+        
+        if (reply->error() == QNetworkReply::NoError) {
+            
+            QByteArray replyData = reply->readAll();
+            qDebug() << replyData;
+
+            QJsonParseError js;
+            QJsonObject data = QJsonDocument::fromJson(replyData, &js).object();
+            
+            if(js.error){
+                qDebug() << "Error parsing JSON:" << js.errorString() << "\t" << replyData.toStdString();
+            }
+            
+            if (data["success"].toBool()){
+                if (data["buttons"].isObject()){
+                    qDebug() << "Got buttons";
+                    emit buttonsUpdate(data["buttons"].toObject());
+                }
+            }
+        
         } else {
             qWarning() << reply->errorString();
         }

@@ -94,20 +94,22 @@ func protectedRouteHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := Authorize(r); err != nil {
+	if _, err := Authorize(r); err != nil {
 		err := http.StatusUnauthorized
 		http.Error(w, "Unauthorized", err)
 		return
 	}
 
-	username := r.FormValue("username")
-	fmt.Fprintf(w, "CSRF validation successfil! Welcome, %s", username)
-
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"message":  "Login successful",
+		"rediredt": "touchpad",
+	})
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
 	ctx = r.Context()
-	if err := Authorize(r); err != nil {
+	if _, err := Authorize(r); err != nil {
 		err := http.StatusUnauthorized
 		http.Error(w, "Unauthorized", err)
 		return
@@ -182,15 +184,20 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	query = `
 	INSERT INTO users (username, password)
 	VALUES ($1, $2)
+	RETURNING id
 	`
+	var userID int
 	hashedPassword, _ := hashPassword(password)
-	_, err = db.Exec(ctx, query, username, hashedPassword)
+	err = db.QueryRow(ctx, query, username, hashedPassword).Scan(&userID)
 	if err != nil {
 		log.Println("2")
 		log.Fatalf("Failed to execute query %v\n", err)
 	}
-
 	delete(registerTokens, registerToken)
+
+	rows.Close()
+	createUserDefaultButtons(ctx, userID)
+
 	fmt.Println("User registred successfully!")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
