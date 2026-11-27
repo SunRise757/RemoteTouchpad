@@ -113,22 +113,22 @@ func checkDependencies() {
 
 	err := cmdYdotool.Run()
 	if errors.Is(err, exec.ErrNotFound) {
-		log.Fatal("ydotool not found. Get it here: https://github.com/ReimuNotMoe/ydotool")
+		log.Println("ydotool not found. Get it here: https://github.com/ReimuNotMoe/ydotool")
 	}
 	if err != nil {
-		log.Fatal(err)
+		log.Println(err)
 	}
 
 	switch strings.ToLower(os.Getenv("XDG_SESSION_TYPE")) {
 	case "wayland":
 		err = exec.Command("wl-copy").Run()
 		if errors.Is(err, exec.ErrNotFound) {
-			log.Fatal("wl-copy not found")
+			log.Println("wl-copy not found")
 		}
 	case "x11":
 		err = exec.Command("xclip").Run()
 		if errors.Is(err, exec.ErrNotFound) {
-			log.Fatal("xclip not found")
+			log.Println("xclip not found")
 		}
 	default:
 		return

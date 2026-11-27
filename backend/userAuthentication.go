@@ -42,7 +42,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Invalid username or password", http.StatusUnauthorized)
 			return
 		}
-		log.Fatalf("Failed to execute query %v\n", err)
+		log.Printf("Failed to execute query %s with error %v\n", query, err)
 		return
 	}
 	if !checkPasswordHash(password, DBpassword) {
@@ -74,7 +74,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	query = `UPDATE users SET session_token=$1, csrf_token=$2 WHERE username=$3`
 	_, err = db.Exec(ctx, query, sessionToken, csrfToken, username)
 	if err != nil {
-		log.Fatalf("Failed to execute query %v\n", err)
+		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 
 	fmt.Println("Login successful")
@@ -135,7 +135,7 @@ func logoutHandler(w http.ResponseWriter, r *http.Request) {
 	query := `UPDATE users SET session_token = NULL, csrf_token = NULL WHERE session_token=$1`
 	_, err := db.Exec(ctx, query, session_token)
 	if err != nil {
-		log.Fatalf("Failed to execute query %v\n", err)
+		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 
 	fmt.Fprintln(w, "Logged out successfully!")
@@ -171,7 +171,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(ctx, query, username)
 	if err != nil {
 		log.Println("1")
-		log.Fatalf("Failed to execute query %v\n", err)
+		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 	defer rows.Close()
 	if rows.Next() {
@@ -191,7 +191,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	err = db.QueryRow(ctx, query, username, hashedPassword).Scan(&userID)
 	if err != nil {
 		log.Println("2")
-		log.Fatalf("Failed to execute query %v\n", err)
+		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 	delete(registerTokens, registerToken)
 

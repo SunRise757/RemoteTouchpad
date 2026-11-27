@@ -19,7 +19,7 @@ func initDb() {
 	var err error
 	db, err = pgx.Connect(ctx, dbUrl)
 	if err != nil {
-		log.Fatalf("Unable to connect to database: %v\n", err)
+		log.Printf("Unable to connect to database: %v\n", err)
 	}
 
 	_, err = db.Exec(ctx, `
@@ -45,7 +45,7 @@ func initDb() {
 	`, hashedPassword)
 
 	if err != nil {
-		log.Fatalf("Unable to add test user: %v\n", err)
+		log.Printf("Unable to add test user: %v\n", err)
 		return
 	}
 }

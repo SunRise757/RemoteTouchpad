@@ -7,6 +7,7 @@ import (
 
 func main() {
 	checkDependencies()
+
 	initDb()
 	defer db.Close(ctx)
 

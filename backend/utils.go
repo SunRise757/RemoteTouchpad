@@ -25,7 +25,7 @@ func checkPasswordHash(password, hash string) bool {
 func generateToken(length int) string {
 	bytes := make([]byte, length)
 	if _, err := rand.Read(bytes); err != nil {
-		log.Fatalf("Failed to generate a tokenL %v", err)
+		log.Printf("Failed to generate a tokenL %v", err)
 	}
 	return base64.URLEncoding.EncodeToString(bytes)
 }
@@ -60,7 +60,7 @@ func generateQr(url string) {
 
 	code, err := qr.Encode(url + "?registerToken=" + registerToken)
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("Failed to generate qr code %v\n", err)
 	}
 	log.Println(code)
 	/*
@@ -71,10 +71,10 @@ func generateQr(url string) {
 		}
 		png, err := code.PNG(style...)
 		if err != nil {
-			log.Fatal(err)
+			log.Printf("Failed to encode qr into png %v", err)
 		}
 		if err := os.WriteFile("../build/qr.png", png, 0o644); err != nil {
-			log.Fatal(err)
+			log.Printf("Failed to write qr code file %v", err)
 		}
 	*/
 }

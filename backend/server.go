@@ -28,7 +28,7 @@ func launchServer() {
 	generateQr("http://" + getLanIp() + port)
 
 
-	log.Fatal(http.ListenAndServe(port, mux))
+	log.Println(http.ListenAndServe(port, mux))
 }
 
 var allowedOrigins = map[string]struct{}{
