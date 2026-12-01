@@ -18,7 +18,7 @@ func intAbs(num int) int {
 	}
 }
 
-func buttonDecoder(message string) {
+func buttonDecoder(message string, userID int) {
 	var data map[string]any
 	if err := json.Unmarshal([]byte(message), &data); err != nil {
 		log.Println(err)
@@ -36,18 +36,19 @@ func buttonDecoder(message string) {
 			mouseScroll(int(y))
 		case "button":
 			switch data["name"] {
+			//TODO replace mouse clicks with press/release & fix touchpad click+drag
 			case "buttonLeftClick":
 				mouseClick(1)
 			case "buttonMiddleClick":
 				mouseClick(2)
 			case "buttonRightClick":
 				mouseClick(3)
+			default:
+				macroDecoder(data, userID)
 			}
 		case "string":
 			str := data["string"].(string)
 			typeString(str)
-		case "key":
-			log.Println(data)
 		}
 	}
 }
@@ -135,20 +136,57 @@ func checkDependencies() {
 	}
 }
 
-/*
-func keyPress(key string) {
-	cmd := exec.Command("ydotool", "key", key + ":1")
-	err := cmd.Run()
-	if err != nil {
-		log.Printf("Error: %v\n", err)
-	}}
+func macroDecoder(data map[string]any, userID int) {
+	actionName, ok := data["name"].(string)
+	if !ok {
+		return
+	}
+	event, ok := data["event"].(string)
+	if !ok {
+		return
+	}
+	action, ok := userMacroCache[userID][actionName]
+	if !ok {
+		return
+	}
+	keys := strings.Split(action.Action, " ")
+
+	for _, k := range keys {
+		index := strings.Index(k, ":")
+		if index > 0 && index+1 < len(k) {
+			key := strings.Split(k, ":")[0]
+			switch k[index+1] {
+			case '0':
+				keyRelease(ydotoolKeys[key])
+			case '1':
+				keyPress(ydotoolKeys[key])
+			}
+			continue
+		}
+		//TODO make toggle buttons actually toglable
+		if action.Type == "macro" || action.Type == "button" || action.Type == "toggle" {
+			if event == "press" {
+				keyPress(ydotoolKeys[k])
+			}
+			if event == "release" {
+				keyRelease(ydotoolKeys[k])
+			}
+		}
+	}
 }
 
-func keyRelease(key string) {
-	cmd := exec.Command("ydotool", "key", key + ":0")
+func keyPress(key string) {
+	cmd := exec.Command("ydotool", "key", key+":1")
 	err := cmd.Run()
 	if err != nil {
 		log.Printf("Error: %v\n", err)
 	}
 }
-*/
+
+func keyRelease(key string) {
+	cmd := exec.Command("ydotool", "key", key+":0")
+	err := cmd.Run()
+	if err != nil {
+		log.Printf("Error: %v\n", err)
+	}
+}

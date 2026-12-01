@@ -44,8 +44,9 @@ var upgrader = websocket.Upgrader{
 }
 
 func wsHandler(w http.ResponseWriter, r *http.Request) {
-
-	if _, err := Authorize(r); err != nil {
+	var userID int
+	var err error
+	if userID, err = Authorize(r); err != nil {
 		err := http.StatusUnauthorized
 		http.Error(w, "Unauthorized", err)
 		return
@@ -67,13 +68,11 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 			log.Println(err)
 			return
 		}
-		buttonDecoder(string(message))
-
+		buttonDecoder(string(message), userID)
 	}
 }
 
 func buttonsHandler(w http.ResponseWriter, r *http.Request) {
-	log.Println(r)
 
 	if r.Method != http.MethodGet {
 		err := http.StatusMethodNotAllowed

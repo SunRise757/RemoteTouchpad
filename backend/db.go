@@ -57,6 +57,8 @@ type UserButton struct {
 	Location string
 }
 
+var userMacroCache = map[int]map[string]UserButton{}
+
 func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any, err error) {
 	m = map[string]any{}
 	log.Println("creating user default buttons")
@@ -70,7 +72,7 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 				CHECK (type IN ('button', 'toggle', 'macro')),
 			position INTEGER NOT NULL DEFAULT 0,
 			location VARCHAR(20) NOT NULL,
-        		CHECK (location IN ('bottom', 'right', 'left')),
+        		CHECK (location IN ('bottom', 'right', 'left', 'top')),
 			UNIQUE (user_id, name)
 		)
 	`)
@@ -80,37 +82,48 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 	}
 
 	defaultButtons := []UserButton{
-		{"esc", "sec", "button", "left"},
-		{"delete", "delete", "button", "left"},
-		{"backspace", "backspace", "button", "left"},
-		{"ctrl", "ctrl", "toggle", "bottom"},
-		{"win", "win", "toggle", "bottom"},
-		{"alt", "alt", "toggle", "bottom"},
-		{"shift", "shift", "toggle", "bottom"},
-		{"tab", "tab", "button", "bottom"},
-		{"capslock", "capslock", "button", "bottom"},
-		{"enter", "enter", "button", "bottom"},
-		{"up", "up", "button", "right"},
-		{"down", "down", "button", "right"},
-		{"left", "left", "button", "right"},
-		{"right", "right", "button", "right"},
+		{"esc", "ESC", "button", "left"},
+		{"delete", "DELETE", "button", "left"},
+		{"backspace", "BACKSPACE", "button", "left"},
+		{"ctrl", "LEFTCTRL", "toggle", "bottom"},
+		{"win", "LEFTMETA", "toggle", "bottom"},
+		{"alt", "LEFTALT", "toggle", "bottom"},
+		{"shift", "LEFTSHIFT", "toggle", "bottom"},
+		{"tab", "TAB", "button", "bottom"},
+		{"capslock", "CAPSLOCK", "button", "bottom"},
+		{"enter", "ENTER", "button", "bottom"},
+		{"up", "UP", "button", "right"},
+		{"down", "DOWN", "button", "right"},
+		{"left", "LEFT", "button", "right"},
+		{"right", "RIGHT", "button", "right"},
+		{"windowMinimize", "LEFTCTRL LEFTMETA DOWN", "macro", "top"},
+		{"windowMaximize", "LEFTCTRL LEFTMETA UP", "macro", "top"},
+		{"windowClose", "ALT F4", "macro", "top"},
 	}
+
+	userMacroCache[userID] = map[string]UserButton{}
+	for i := range defaultButtons {
+		buttonName := defaultButtons[i].Name
+		userMacroCache[userID][buttonName] = defaultButtons[i]
+	}
+
 	buttons := map[string][]string{
 		"bottom": {},
 		"left":   {},
 		"right":  {},
+		"top":    {},
 	}
 
 	/*
 	   buttons := []UserButton{
-	   	{"esc", []string{"key", "1"}, "bottom"},
+	   	{"ESC", []string{"key", "1"}, "bottom"},
 	   	{"win", []string{"key", "125"}, "bottom"},
-	   	{"ctrl", []string{"key", "29"}, "bottom"},
+	   	{"LEFTCTRL", []string{"key", "29"}, "bottom"},
 	   	{"alt", []string{"key", "125"}, "bottom"},
 	   	{"tab", []string{"key", "15"}, "bottom"},
 	   	{"shift", []string{"key", "42"}, "bottom"},
-	   	{"backspace", []string{"key", "14"}, "bottom"},
-	   	{"delete", []string{"key", "111"}, "bottom"},
+	   	{"BACKSPACE", []string{"key", "14"}, "bottom"},
+	   	{"DELETE", []string{"key", "111"}, "bottom"},
 	   	{"enter", []string{"key", "28"}, "bottom"},
 	   	{"capslock", []string{"key", "58"}, "bottom"},
 	   	{"left", []string{"key", "105"}, "right"},
@@ -152,15 +165,17 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 
 func getUserButtons(ctx context.Context, userID int) (m map[string]any, err error) {
 	m = map[string]any{}
+	userMacroCache[userID] = map[string]UserButton{}
 	log.Println("Getting buttons for user ID: ", userID)
 	buttons := map[string][]string{
 		"bottom": {},
 		"left":   {},
 		"right":  {},
+		"top":    {},
 	}
 
 	rows, err := db.Query(ctx, `
-		SELECT name, position, location 
+		SELECT name, action, type, location, position 
 		FROM user_buttons 
 		WHERE user_id = $1
 		ORDER BY location;
@@ -174,16 +189,21 @@ func getUserButtons(ctx context.Context, userID int) (m map[string]any, err erro
 
 	found := false
 	for rows.Next() {
-		var name, location string
+		ub := UserButton{}
 		var position int
-		err = rows.Scan(&name, &position, &location)
+		err = rows.Scan(&ub.Name, &ub.Action, &ub.Type, &ub.Location, &position)
 		if err != nil {
 			log.Printf("Error scanning row %v\n", err)
 			return
 		}
 		found = true
-		buttons[location] = append(buttons[location], name)
+		buttons[ub.Location] = append(buttons[ub.Location], ub.Name)
+		userMacroCache[userID][ub.Name] = ub
 	}
+
+	log.Println("\n\n")
+	log.Println(userMacroCache[userID])
+	log.Println("\n\n")
 
 	if !found {
 		m, err = createUserDefaultButtons(ctx, userID)

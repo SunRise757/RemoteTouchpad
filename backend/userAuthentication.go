@@ -77,7 +77,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 
-	fmt.Println("Login successful")
+	log.Println("Login successful")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
 		"message":  "Login successful",
@@ -86,7 +86,6 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func protectedRouteHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println(r)
 
 	if r.Method != http.MethodPost {
 		err := http.StatusMethodNotAllowed

@@ -144,6 +144,7 @@ void Touchpad::generateButtons(QJsonObject buttonInfo) {
         for (auto button : bottom) {
             l_buttons.append(new QPushButton(button.toString()));
             l_buttons.last()->setText(button.toString());
+            l_buttons.last()->setObjectName(button.toString());
             Qt::Alignment a = Qt::Alignment()
                | Qt::AlignRight
                | Qt::AlignVCenter;
@@ -158,6 +159,7 @@ void Touchpad::generateButtons(QJsonObject buttonInfo) {
         for (auto button : left) {
             l_buttons.append(new QPushButton(button.toString()));
             l_buttons.last()->setText(button.toString());
+            l_buttons.last()->setObjectName(button.toString());
             ui->buttonsLayoutLeft->addWidget(l_buttons.last());
         }
     }
@@ -167,25 +169,37 @@ void Touchpad::generateButtons(QJsonObject buttonInfo) {
         for (auto button : right) {
             l_buttons.append(new QPushButton(button.toString()));
             l_buttons.last()->setText(button.toString());
+            l_buttons.last()->setObjectName(button.toString());
             ui->buttonsLayoutRight->addWidget(l_buttons.last());
         }
     }
 
+    if (buttonInfo.contains("top")) {
+        auto top = buttonInfo["top"].toArray();
+        for (auto button : top) {
+            l_buttons.append(new QPushButton(button.toString()));
+            l_buttons.last()->setText(button.toString());
+            l_buttons.last()->setObjectName(button.toString());
+            ui->buttonsLayoutTop->addWidget(l_buttons.last());
+        }
+    }
 
     for(auto button : l_buttons) {
         button->setMaximumSize(60, 30);
-        connect(button, &QPushButton::pressed, this, [this, &button]() {
+        button->setFocusPolicy(Qt::NoFocus);
+
+        connect(button, &QPushButton::pressed, this, [this, button]() {
             emit InputEvent(QJsonObject{
-                {"type", "key"},
-                {"key", button->objectName()},
+                {"type", "button"},
+                {"name", button->objectName()},
                 {"event", "press"}
         });
         });
 
-        connect(button, &QPushButton::released, this, [this, &button]() {
+        connect(button, &QPushButton::released, this, [this, button]() {
             emit InputEvent(QJsonObject{
-                {"type", "key"},
-                {"key", button->objectName()},
+                {"type", "button"},
+                {"name", button->objectName()},
                 {"event", "release"}
         });
         });
