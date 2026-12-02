@@ -1,0 +1,20 @@
+<RCC>
+    <qresource prefix="/res/">
+        <file alias="windowMaximize.svg">material-design-icons/crop_square_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="windowMinimize.svg">material-design-icons/minimize_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="windowClose.svg">material-design-icons/close_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="capslock.svg">material-design-icons/keyboard_capslock_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="up.svg">material-design-icons/keyboard_arrow_up_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="left.svg">material-design-icons/keyboard_arrow_left_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="right.svg">material-design-icons/keyboard_arrow_right_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="enter.svg">material-design-icons/keyboard_return_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="down.svg">material-design-icons/keyboard_arrow_down_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="tab.svg">material-design-icons/keyboard_tab_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="backspace.svg">material-design-icons/backspace_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="shift.svg">material-design-icons/shift_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="spacebar.svg">material-design-icons/space_bar_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="keyboard.svg">material-design-icons/keyboard_keys_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
+        <file alias="NotoColorEmoji.ttf">NotoColorEmoji-font/NotoColorEmoji-Regular.ttf</file>
+        <file alias = "NotoColorEmoji_W.ttf">NotoColorEmoji-font/NotoColorEmoji_WindowsCompatible.ttf</file>
+    </qresource>
+</RCC>

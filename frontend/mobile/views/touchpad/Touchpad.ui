@@ -151,7 +151,7 @@
          <rect>
           <x>0</x>
           <y>0</y>
-          <width>936</width>
+          <width>467</width>
           <height>24</height>
          </rect>
         </property>
@@ -206,7 +206,8 @@
           <string/>
          </property>
          <property name="icon">
-          <iconset theme="QIcon::ThemeIcon::InputKeyboard"/>
+          <iconset resource="../../../../../../../../var/home/sunrise/Projects/RemoteTouchpad/frontend/mobile/resources.qrc">
+           <normaloff>:/res/keyboard.svg</normaloff>:/res/keyboard.svg</iconset>
          </property>
         </widget>
        </item>
@@ -272,6 +273,8 @@
    <container>1</container>
   </customwidget>
  </customwidgets>
- <resources/>
+ <resources>
+  <include location="../../../../../../../../var/home/sunrise/Projects/RemoteTouchpad/frontend/mobile/resources.qrc"/>
+ </resources>
  <connections/>
 </ui>

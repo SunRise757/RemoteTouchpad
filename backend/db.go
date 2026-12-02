@@ -178,7 +178,7 @@ func getUserButtons(ctx context.Context, userID int) (m map[string]any, err erro
 		SELECT name, action, type, location, position 
 		FROM user_buttons 
 		WHERE user_id = $1
-		ORDER BY location;
+		ORDER BY position;
 	`, userID)
 	if err != nil {
 		log.Printf("No buttons for user: %v\n Creating new buttons", err)

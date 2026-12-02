@@ -2,6 +2,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     Core
     Gui
     WebSockets
+    Svg
 )
 
 qt_standard_project_setup()
@@ -30,6 +31,8 @@ qt_add_executable(mobile
 
     serverconnection.h
     serverconnection.cpp
+
+    res/resources.qrc
 )
 
 target_link_libraries(mobile
@@ -37,11 +40,13 @@ target_link_libraries(mobile
         Qt::Core
         Qt::Widgets
         Qt::WebSockets
+        Qt6::Svg
         #shared
 )
 
 target_include_directories(mobile PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/res"
     "${CMAKE_CURRENT_SOURCE_DIR}/components"
     "${CMAKE_CURRENT_SOURCE_DIR}/views"
     "${CMAKE_CURRENT_SOURCE_DIR}/views/login"

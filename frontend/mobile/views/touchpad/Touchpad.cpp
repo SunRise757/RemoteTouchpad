@@ -3,6 +3,9 @@
 #include "components/Scrollbar.h"
 #include <QVector>
 #include <QJsonArray>
+#include <QFile>
+#include <QIcon>
+#include <QFontDatabase>
 
 #include <QMouseEvent>
 
@@ -11,6 +14,18 @@ Touchpad::Touchpad(QWidget *parent)
     , ui(new Ui::Touchpad)
 {
     ui->setupUi(this);
+
+    int fontId = QFontDatabase::addApplicationFont(":res/NotoColorEmoji_W.ttf");
+    
+    if (fontId < 0) {
+        qWarning() << "Could not load Noto Color Emoji";
+    } else {
+        QString family = QFontDatabase::applicationFontFamilies(fontId).at(0);
+    
+        ui->lineEdit->setFont(QFont(family));
+
+        qDebug() << "Loaded font families:" << family;
+    }
 
     connect(ui->buttonLeftClick, &QPushButton::clicked,
         this, [this](){
@@ -137,53 +152,47 @@ void Touchpad::textEdited(){
 }
 
 void Touchpad::generateButtons(QJsonObject buttonInfo) {
-    if (buttonInfo.contains("bottom")) {
-        //int i = ui->buttonsLayoutBottom->children().size() - 1;
-        //if (i < 0) i = 0;
-        auto bottom = buttonInfo["bottom"].toArray();
-        for (auto button : bottom) {
+    auto locationMap = QMap<QString, QBoxLayout*>{
+        {"left", ui->buttonsLayoutLeft},
+        {"right", ui->buttonsLayoutRight},
+        {"top", ui->buttonsLayoutTop},
+        {"bottom", ui->buttonsLayoutBottom}
+    };
+
+    for (QString key : buttonInfo.keys()) {
+        auto buttonArray = buttonInfo[key].toArray();
+        for (auto button : buttonArray) {
             l_buttons.append(new QPushButton(button.toString()));
-            l_buttons.last()->setText(button.toString());
             l_buttons.last()->setObjectName(button.toString());
-            Qt::Alignment a = Qt::Alignment()
-               | Qt::AlignRight
-               | Qt::AlignVCenter;
+            
+            QString path = ":/res/" + button.toString() + ".svg";
+            if(QFile::exists(path)) {
+                l_buttons.last()->setIcon(QIcon(path));
+                l_buttons.last()->setText("");
+            } else {
+                qDebug() << "path does not exist" << path;
+                l_buttons.last()->setText(button.toString());
+            }
+
+            if (!locationMap.contains(key)){
+                qDebug() << "Unknown location: " + key; 
+                continue;
+            }
+
+            if (locationMap[key] == ui->buttonsLayoutBottom) {
+                Qt::Alignment a = Qt::Alignment()
+                    | Qt::AlignRight
+                    | Qt::AlignVCenter;
       
-            ui->buttonsLayoutBottom->insertWidget(
+                ui->buttonsLayoutBottom->insertWidget(
                 ui->buttonsLayoutBottom->count() - 1, 
                 l_buttons.last(), 0, a);
+            } else
+                locationMap[key]->addWidget(l_buttons.last());
         }
     }
-    if (buttonInfo.contains("left")) {
-        auto left = buttonInfo["left"].toArray();
-        for (auto button : left) {
-            l_buttons.append(new QPushButton(button.toString()));
-            l_buttons.last()->setText(button.toString());
-            l_buttons.last()->setObjectName(button.toString());
-            ui->buttonsLayoutLeft->addWidget(l_buttons.last());
-        }
-    }
-
-    if (buttonInfo.contains("right")) {
-        auto right = buttonInfo["right"].toArray();
-        for (auto button : right) {
-            l_buttons.append(new QPushButton(button.toString()));
-            l_buttons.last()->setText(button.toString());
-            l_buttons.last()->setObjectName(button.toString());
-            ui->buttonsLayoutRight->addWidget(l_buttons.last());
-        }
-    }
-
-    if (buttonInfo.contains("top")) {
-        auto top = buttonInfo["top"].toArray();
-        for (auto button : top) {
-            l_buttons.append(new QPushButton(button.toString()));
-            l_buttons.last()->setText(button.toString());
-            l_buttons.last()->setObjectName(button.toString());
-            ui->buttonsLayoutTop->addWidget(l_buttons.last());
-        }
-    }
-
+    
+    
     for(auto button : l_buttons) {
         button->setMaximumSize(60, 30);
         button->setFocusPolicy(Qt::NoFocus);
