@@ -23,8 +23,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	//get username and password from request
 	if r.Method != http.MethodPost {
-		err := http.StatusMethodNotAllowed
-		http.Error(w, "Invalid request method", err)
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
 		return
 	}
 	username := r.FormValue("username")
@@ -88,14 +87,12 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 func protectedRouteHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
-		err := http.StatusMethodNotAllowed
-		http.Error(w, "invalid request method", err)
+		http.Error(w, "invalid request method", http.StatusMethodNotAllowed)
 		return
 	}
 
 	if _, err := Authorize(r); err != nil {
-		err := http.StatusUnauthorized
-		http.Error(w, "Unauthorized", err)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -107,10 +104,9 @@ func protectedRouteHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
-	ctx = r.Context()
+	ctx := r.Context()
 	if _, err := Authorize(r); err != nil {
-		err := http.StatusUnauthorized
-		http.Error(w, "Unauthorized", err)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 	session_token := r.FormValue("session_token")
@@ -142,11 +138,10 @@ func logoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
-	ctx = r.Context()
+	ctx := r.Context()
 	log.Println("register")
 	if r.Method != http.MethodPost {
-		err := http.StatusMethodNotAllowed
-		http.Error(w, "Invalid method", err)
+		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -155,13 +150,11 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	registerToken := r.FormValue("registerToken")
 
 	if tokenTime, ok := registerTokens[registerToken]; !ok || tokenTime+5*60 < time.Now().Unix() {
-		err := http.StatusUnauthorized
-		http.Error(w, "invalid register token", err)
+		http.Error(w, "invalid register token", http.StatusUnauthorized)
 		return
 	}
 	if len(username) < 3 || len(password) < 8 {
-		err := http.StatusNotAcceptable
-		http.Error(w, "invalid username/password", err)
+		http.Error(w, "invalid username/password", http.StatusNotAcceptable)
 		return
 	}
 
@@ -174,8 +167,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	if rows.Next() {
-		err := http.StatusConflict
-		http.Error(w, "User already exists", err)
+		http.Error(w, "User already exists", http.StatusConflict)
 		return
 	}
 

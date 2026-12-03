@@ -8,21 +8,21 @@ import (
 )
 
 var db *pgx.Conn
-var ctx context.Context = context.Background()
 
 func initDb() {
 	//ALTER ROLE "admin" SUPERUSER CREATEDB CREATEROLE INHERIT LOGIN REPLICATION BYPASSRLS;
 
 	//this should be in .env file
-	dbUrl := "postgres://admin:password@localhost:5432/remote_touchpad"
+	//dbUrl := "postgres://admin:password@localhost:5432/remote_touchpad"
+	dbUrl := "postgres://app:password@localhost:5431/remote_touchpad"
 
 	var err error
-	db, err = pgx.Connect(ctx, dbUrl)
+	db, err = pgx.Connect(context.Background(), dbUrl)
 	if err != nil {
 		log.Printf("Unable to connect to database: %v\n", err)
 	}
 
-	_, err = db.Exec(ctx, `
+	_, err = db.Exec(context.Background(), `
 		CREATE TABLE IF NOT EXISTS users (
 			id SERIAL PRIMARY KEY,
 			username VARCHAR(255) UNIQUE NOT NULL,
@@ -38,7 +38,7 @@ func initDb() {
 
 	//add test user
 	hashedPassword, _ := hashPassword("password")
-	_, err = db.Exec(ctx, `
+	_, err = db.Exec(context.Background(), `
 		INSERT INTO users (id, username, password)
 		VALUES (1, 'admin', $1)
 		ON CONFLICT (username) DO NOTHING
@@ -48,21 +48,8 @@ func initDb() {
 		log.Printf("Unable to add test user: %v\n", err)
 		return
 	}
-}
 
-type UserButton struct {
-	Name     string
-	Action   string
-	Type     string
-	Location string
-}
-
-var userMacroCache = map[int]map[string]UserButton{}
-
-func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any, err error) {
-	m = map[string]any{}
-	log.Println("creating user default buttons")
-	_, err = db.Exec(ctx, `
+	_, err = db.Exec(context.Background(), `
 		CREATE TABLE IF NOT EXISTS user_buttons (
 			id SERIAL PRIMARY KEY,
 			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -80,6 +67,20 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 		log.Printf("Unable to create table user_buttons: %v\n", err)
 		return
 	}
+}
+
+type UserButton struct {
+	Name     string
+	Action   string
+	Type     string
+	Location string
+}
+
+var userMacroCache = map[int]map[string]UserButton{}
+
+func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any, err error) {
+	m = map[string]any{}
+	log.Println("creating user default buttons")
 
 	defaultButtons := []UserButton{
 		{"esc", "ESC", "button", "left"},
@@ -113,25 +114,6 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 		"right":  {},
 		"top":    {},
 	}
-
-	/*
-	   buttons := []UserButton{
-	   	{"ESC", []string{"key", "1"}, "bottom"},
-	   	{"win", []string{"key", "125"}, "bottom"},
-	   	{"LEFTCTRL", []string{"key", "29"}, "bottom"},
-	   	{"alt", []string{"key", "125"}, "bottom"},
-	   	{"tab", []string{"key", "15"}, "bottom"},
-	   	{"shift", []string{"key", "42"}, "bottom"},
-	   	{"BACKSPACE", []string{"key", "14"}, "bottom"},
-	   	{"DELETE", []string{"key", "111"}, "bottom"},
-	   	{"enter", []string{"key", "28"}, "bottom"},
-	   	{"capslock", []string{"key", "58"}, "bottom"},
-	   	{"left", []string{"key", "105"}, "right"},
-	   	{"right", []string{"key", "106"}, "right"},
-	   	{"up", []string{"key", "103"}, "right"},
-	   	{"down", []string{"key", "108"}, "right"},
-	   }
-	*/
 
 	tx, err := db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {

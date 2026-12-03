@@ -27,7 +27,6 @@ func launchServer() {
 	log.Println("Serving app at " + getLanIp() + port)
 	generateQr("http://" + getLanIp() + port)
 
-
 	log.Println(http.ListenAndServe(port, mux))
 }
 
@@ -47,8 +46,7 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 	var userID int
 	var err error
 	if userID, err = Authorize(r); err != nil {
-		err := http.StatusUnauthorized
-		http.Error(w, "Unauthorized", err)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -73,20 +71,18 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func buttonsHandler(w http.ResponseWriter, r *http.Request) {
-
 	if r.Method != http.MethodGet {
-		err := http.StatusMethodNotAllowed
-		http.Error(w, "invalid request method", err)
-		return
-	}
-	var userID int
-	var err error
-	if userID, err = Authorize(r); err != nil {
-		err := http.StatusUnauthorized
-		http.Error(w, "Unauthorized", err)
+		http.Error(w, "invalid request method", http.StatusMethodNotAllowed)
 		return
 	}
 
+	userID, err := Authorize(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	ctx := r.Context()
 	response, err := getUserButtons(ctx, userID)
 	if err != nil {
 		return
