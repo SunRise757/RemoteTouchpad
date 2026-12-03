@@ -1,6 +1,7 @@
 find_package(Qt6 REQUIRED COMPONENTS
     Core
     Gui
+    Widgets
     WebSockets
     Svg
 )
@@ -38,9 +39,10 @@ qt_add_executable(mobile
 target_link_libraries(mobile
     PRIVATE
         Qt::Core
+        Qt::Gui
         Qt::Widgets
         Qt::WebSockets
-        Qt6::Svg
+        Qt::Svg
         #shared
 )
 
