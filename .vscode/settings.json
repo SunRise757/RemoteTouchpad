@@ -1,0 +1,9 @@
+{
+    "cmake.generator": "Ninja",
+    "cmake.configureSettings": {
+        "CMAKE_PREFIX_PATH": "/opt/Qt/6.7.3/wasm_singlethread/bin/"
+    },
+    "cmake.sourceDirectory": "/app/RemoteTouchpad/frontend",
+    "cmake.options.statusBarVisibility": "visible",
+    "cmake.buildDirectory": "${workspaceFolder}/builds/${buildKit}/${buildType}"
+}

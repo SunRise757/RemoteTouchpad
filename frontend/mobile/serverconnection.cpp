@@ -84,7 +84,7 @@ void ServerConnection::clearTokenFromUrl() const {
 void ServerConnection::registerUser(QString username, QString password){
     QUrl url = getUrl();
     url.setPath("/register");
-    qDebug() << "url = " << url;
+
     QNetworkRequest request(url);
 
     request.setHeader(
@@ -114,7 +114,6 @@ void ServerConnection::registerUser(QString username, QString password){
         if (reply->error() == QNetworkReply::NoError) {
             
             QByteArray replyData = reply->readAll();
-            qDebug() << replyData;
 
             QJsonParseError js;
             QJsonObject data = QJsonDocument::fromJson(replyData, &js).object();
@@ -124,7 +123,6 @@ void ServerConnection::registerUser(QString username, QString password){
             }
             
             if (data["success"].toBool()){
-                qDebug() << "Register successful";
                 emit registerSuccessful();
             }
             
@@ -139,7 +137,6 @@ void ServerConnection::registerUser(QString username, QString password){
 void ServerConnection::login(QString username, QString password) {
     QUrl url = getUrl();
     url.setPath("/login");
-    qDebug() << "url = " << url;
     QNetworkRequest request(url);
 
     request.setHeader(
@@ -178,7 +175,6 @@ void ServerConnection::login(QString username, QString password) {
             }
             
             if (data["success"].toBool()){
-                qDebug() << "Login successful";
                 emit loginSuccessful();
             }
             
@@ -218,7 +214,6 @@ void ServerConnection::protectedRoute(){
             }
             
             if (data["success"].toBool()){
-                qDebug() << "Login successful";
                 emit loginSuccessful();
             }
             
@@ -258,7 +253,6 @@ void ServerConnection::requestButtons() {
             
             if (data["success"].toBool()){
                 if (data["buttons"].isObject()){
-                    qDebug() << "Got buttons";
                     emit buttonsUpdate(data["buttons"].toObject());
                 }
             }
@@ -275,27 +269,29 @@ void ServerConnection::logout(QString username){
 }
 
 void ServerConnection::wsHandle(){
-    
+    /*
     QObject::connect(socket, &QWebSocket::connected,
-        [this](){
+    [this](){
         qDebug("Socket connected");
         socket->sendTextMessage("Hello from client!");
     });
-
+    
     QObject::connect(socket, &QWebSocket::textMessageReceived,
-        [this](QString message) {
+    [this](QString message) {
         qDebug() << "Message received:" << message;
     });
-
+    */
+    
     QObject::connect(socket, &QWebSocket::errorOccurred,
         [this](QAbstractSocket::SocketError error) {
         qDebug() << "Socket error:" << this->socket->errorString();
     });
-
+/*
     auto disconnection = QObject::connect(socket, &QWebSocket::disconnected,
-        [this](){
-            tryToReconnect();
+    [this](){
+        tryToReconnect();
     });
+*/
 
     lastConnectedUrl = getWebsocketUrl();
     socket->open(lastConnectedUrl);

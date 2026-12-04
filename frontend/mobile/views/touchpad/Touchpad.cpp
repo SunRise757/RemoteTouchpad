@@ -16,7 +16,6 @@ Touchpad::Touchpad(QWidget *parent)
     ui->setupUi(this);
 
     int fontId = QFontDatabase::addApplicationFont(":res/NotoColorEmoji_W.ttf");
-    
     if (fontId < 0) {
         qWarning() << "Could not load Noto Color Emoji";
     } else {
@@ -27,30 +26,28 @@ Touchpad::Touchpad(QWidget *parent)
         qDebug() << "Loaded font families:" << family;
     }
 
-    connect(ui->buttonLeftClick, &QPushButton::clicked,
-        this, [this](){
-            //emit ButtonClicked("buttonLeftClick");
+    QVector<QPushButton*> buttons = QVector<QPushButton*>{
+        ui->buttonLeftClick, ui->buttonRightClick,ui->buttonMiddleClick
+    };
+    for(QPushButton* button: buttons) {
+        connect(button, &QPushButton::pressed,
+        this, [this, button](){
             emit InputEvent(QJsonObject{
                 {"type", "button"},
-                {"name", "buttonLeftClick"}
+                {"name", button->objectName()},
+                {"event", "press"}
             });
-    });
-    connect(ui->buttonRightClick, &QPushButton::clicked,
-        this, [this](){
-            //emit ButtonClicked("buttonRightClick");
+        });
+        connect(button, &QPushButton::released,
+        this, [this, button](){
             emit InputEvent(QJsonObject{
                 {"type", "button"},
-                {"name", "buttonRightClick"}
+                {"name", button->objectName()},
+                {"event", "release"}
             });
-    });
-    connect(ui->buttonMiddleClick, &QPushButton::clicked,
-        this, [this](){
-            //emit ButtonClicked("buttonMiddleClick");
-            emit InputEvent(QJsonObject{
-                {"type", "button"},
-                {"name", "buttonMiddleClick"}
-            });
-    });
+        });
+    }
+
     connect(ui->scrollbar, &Scrollbar::Scrolled,
         this, [this](float delta){
             emit InputEvent(QJsonObject{
@@ -65,7 +62,22 @@ Touchpad::Touchpad(QWidget *parent)
 
     connect(ui->lineEdit, &QLineEdit::editingFinished,
         this, &Touchpad::textEdited);
-
+    
+    pressSound.setSource(QUrl("qrc:res/button_press.wav"));
+    pressSound.setVolume(0.5f);
+    releaseSound.setSource(QUrl("qrc:res/button_release.wav"));
+    releaseSound.setVolume(0.5f);
+    connect(this, &Touchpad::InputEvent,
+        this, [this](QJsonObject event){
+            if(event.contains("playSound") && event["playSound"] == false)
+                return;
+            if(event.contains("type") && event["type"] == "button"){    
+                if (event["event"] == "release")
+                    this->releaseSound.play();
+                else
+                    this->pressSound.play();
+            }
+        });
 }
 
 Touchpad::~Touchpad(){
@@ -73,6 +85,15 @@ Touchpad::~Touchpad(){
 }
 
 void Touchpad::mousePressEvent(QMouseEvent *event) {
+    
+    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs)
+        emit InputEvent(QJsonObject{
+            {"type", "button"},
+            {"name", "buttonLeftClick"},
+            {"event", "press"},
+            {"playSound", false}
+        });
+
     if(event->buttons().testFlag(Qt::LeftButton)) {
         lastMousePosition = {0, 0};
         lastMousePressTime = QDateTime::currentMSecsSinceEpoch();
@@ -83,13 +104,18 @@ void Touchpad::mousePressEvent(QMouseEvent *event) {
 void Touchpad::mouseReleaseEvent(QMouseEvent *event) {
     lastMousePosition = {0, 0};
 
-    int clickTimeMs = 500;
-    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs)
+    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs 
+        || lastMouseReleaseTime - lastMousePressTime < clickTimeMs)
         emit InputEvent(QJsonObject{
             {"type", "button"},
-            {"name", "buttonLeftClick"}
+            {"name", "buttonLeftClick"},
+            {"event", "release"},
+            {"playSound", false}
         });
-
+    if(event->buttons().testFlag(Qt::LeftButton)) {
+        lastMousePosition = {0, 0};
+        lastMouseReleaseTime = QDateTime::currentMSecsSinceEpoch();
+    }
     QWidget::mouseReleaseEvent(event);
 }
 
@@ -170,12 +196,10 @@ void Touchpad::generateButtons(QJsonObject buttonInfo) {
                 l_buttons.last()->setIcon(QIcon(path));
                 l_buttons.last()->setText("");
             } else {
-                qDebug() << "path does not exist" << path;
                 l_buttons.last()->setText(button.toString());
             }
 
             if (!locationMap.contains(key)){
-                qDebug() << "Unknown location: " + key; 
                 continue;
             }
 
@@ -196,7 +220,7 @@ void Touchpad::generateButtons(QJsonObject buttonInfo) {
     for(auto button : l_buttons) {
         button->setMaximumSize(60, 30);
         button->setFocusPolicy(Qt::NoFocus);
-
+        button->setIconSize(QSize(20, 20));
         connect(button, &QPushButton::pressed, this, [this, button]() {
             emit InputEvent(QJsonObject{
                 {"type", "button"},

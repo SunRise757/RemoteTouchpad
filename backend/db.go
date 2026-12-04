@@ -3,23 +3,39 @@ package main
 import (
 	"context"
 	"log"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var db *pgx.Conn
+var db *pgxpool.Pool
 
 func initDb() {
-	//ALTER ROLE "admin" SUPERUSER CREATEDB CREATEROLE INHERIT LOGIN REPLICATION BYPASSRLS;
-
-	//this should be in .env file
-	//dbUrl := "postgres://admin:password@localhost:5432/remote_touchpad"
 	dbUrl := "postgres://app:password@localhost:5431/remote_touchpad"
 
 	var err error
-	db, err = pgx.Connect(context.Background(), dbUrl)
+	poolConfig, err := pgxpool.ParseConfig(dbUrl)
+	if err != nil {
+		log.Printf("Unable to parse database config: %v\n", err)
+		return
+	}
+
+	poolConfig.MaxConns = 5
+	poolConfig.MaxConns = 2
+	poolConfig.MaxConnLifetime = 30 * time.Minute
+	poolConfig.MaxConnIdleTime = 5 * time.Minute
+	poolConfig.HealthCheckPeriod = 15 * time.Second
+
+	db, err = pgxpool.NewWithConfig(context.Background(), poolConfig)
 	if err != nil {
 		log.Printf("Unable to connect to database: %v\n", err)
+		return
+	}
+
+	if err = db.Ping(context.Background()); err != nil {
+		log.Printf("Unable to ping database: %v\n", err)
+		return
 	}
 
 	_, err = db.Exec(context.Background(), `
@@ -59,7 +75,7 @@ func initDb() {
 				CHECK (type IN ('button', 'toggle', 'macro')),
 			position INTEGER NOT NULL DEFAULT 0,
 			location VARCHAR(20) NOT NULL,
-        		CHECK (location IN ('bottom', 'right', 'left', 'top')),
+        		CHECK (location IN ('bottom', 'right', 'left', 'top', 'hidden')),
 			UNIQUE (user_id, name)
 		)
 	`)
@@ -79,12 +95,15 @@ type UserButton struct {
 var userMacroCache = map[int]map[string]UserButton{}
 
 func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
 	m = map[string]any{}
 	log.Println("creating user default buttons")
 
 	defaultButtons := []UserButton{
 		{"esc", "ESC", "button", "left"},
-		{"delete", "DELETE", "button", "left"},
+		{"del", "DELETE", "button", "left"},
 		{"backspace", "BACKSPACE", "button", "left"},
 		{"ctrl", "LEFTCTRL", "toggle", "bottom"},
 		{"win", "LEFTMETA", "toggle", "bottom"},
@@ -100,6 +119,9 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 		{"windowMinimize", "LEFTCTRL LEFTMETA DOWN", "macro", "top"},
 		{"windowMaximize", "LEFTCTRL LEFTMETA UP", "macro", "top"},
 		{"windowClose", "ALT F4", "macro", "top"},
+		{"buttonLeftClick", "buttonLeftClick", "button", "hidden"},
+		{"buttonMiddleClick", "buttonMiddleClick", "button", "hidden"},
+		{"buttonRightClick", "buttonRightClick", "button", "hidden"},
 	}
 
 	userMacroCache[userID] = map[string]UserButton{}
@@ -113,6 +135,7 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 		"left":   {},
 		"right":  {},
 		"top":    {},
+		"hidden": {},
 	}
 
 	tx, err := db.BeginTx(ctx, pgx.TxOptions{})
@@ -134,14 +157,15 @@ func createUserDefaultButtons(ctx context.Context, userID int) (m map[string]any
 		buttons[button.Location] = append(buttons[button.Location], button.Name)
 	}
 
+	log.Printf("buttons = %v\n", buttons)
 	if err := tx.Commit(ctx); err != nil {
 		log.Printf("Error committing transaction: %v\n", err)
 	}
 
-	m = map[string]any{
-		"success": true,
-		"buttons": buttons,
-	}
+	m["buttons"] = buttons
+	m["success"] = true
+
+	err = nil
 	return
 }
 
@@ -154,6 +178,7 @@ func getUserButtons(ctx context.Context, userID int) (m map[string]any, err erro
 		"left":   {},
 		"right":  {},
 		"top":    {},
+		"hidden": {},
 	}
 
 	rows, err := db.Query(ctx, `
@@ -183,15 +208,9 @@ func getUserButtons(ctx context.Context, userID int) (m map[string]any, err erro
 		userMacroCache[userID][ub.Name] = ub
 	}
 
-	log.Println("\n\n")
-	log.Println(userMacroCache[userID])
-	log.Println("\n\n")
-
 	if !found {
 		m, err = createUserDefaultButtons(ctx, userID)
 	}
 
-	m["buttons"] = buttons
-	m["success"] = true
 	return
 }

@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QJsonObject>
 #include <QPushButton>
+#include <QSoundEffect>
 
 #include "Scrollbar.h"
 
@@ -33,15 +34,18 @@ protected:
 public slots:
     void generateButtons(QJsonObject buttonInfo);
 signals:
-    /*void TouchpadMoved(QPoint delta);
-    void Scrolled(float delta);
-    void ButtonClicked(QString name);
-    */
     void InputEvent(QJsonObject event);
 private:
+    QSoundEffect pressSound;
+    QSoundEffect releaseSound;
+
     QVector<QPushButton*> l_buttons;
     QString lastSavedString;
+    
+    int clickTimeMs = 500;
     QPoint lastMousePosition{0, 0};
     qint64 lastMousePressTime;
+    qint64 lastMouseReleaseTime;
+    
     Ui::Touchpad *ui;
 };

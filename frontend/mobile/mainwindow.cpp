@@ -56,7 +56,7 @@ MainWindow::MainWindow(QWidget *parent)
         
         QJsonDocument doc(event);
         QString strJson(doc.toJson(QJsonDocument::Compact));
-        //qDebug() << "sending text message " << strJson;
+
         serv->sendTextMessage(strJson);
     });
     

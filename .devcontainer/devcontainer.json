@@ -1,0 +1,34 @@
+{
+	"name": "RemoteTouchpad Development",
+	"build": {
+		"context": "..",
+		"dockerfile": "../Dockerfile",
+		"target": "dev"
+	},
+	"workspaceMount": "",
+	"runArgs": [
+	  "--volume=${localWorkspaceFolder}:/app:Z"
+	],
+	"workspaceFolder": "/app",
+  	"remoteUser": "root",
+  	"customizations": {
+  	  "vscode": {
+  	    "extensions": [
+  	      "ms-vscode.cpptools",
+  	      "ms-vscode.cmake-tools",
+  	      "ms-vscode-remote.remote-containers",
+  	      "theqtcompany.qt"
+  	    ],
+  	    "settings": {
+  	      "cmake.generator": "Ninja",
+  	      "cmake.buildDirectory": "${workspaceFolder}/frontend/build",
+  	      "cmake.configureSettings": {
+  	        "CMAKE_PREFIX_PATH": "/app/Qt/6.7.3/gcc_64",
+  	        "QT_HOST_PATH": "/app/Qt/6.7.3/gcc_64"
+  	      },
+  	      "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  	      "C_Cpp.default.compileCommands": "${workspaceFolder}/frontend/build/compile_commands.json"
+  	    }
+  	  }
+  	}
+}

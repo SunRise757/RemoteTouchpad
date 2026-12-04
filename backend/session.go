@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
+	"time"
 )
 
 func Authorize(r *http.Request) (id int, AuthError error) {
@@ -11,6 +13,10 @@ func Authorize(r *http.Request) (id int, AuthError error) {
 	AuthError = errors.New("Unauthorized")
 
 	ctx := r.Context()
+
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
 	//Get the Session Token from the Cookie
 	st, err := r.Cookie("session_token")
 	if err != nil || st.Value == "" {

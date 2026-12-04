@@ -3,6 +3,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     Gui
     Widgets
     WebSockets
+    Multimedia
     Svg
 )
 
@@ -41,6 +42,7 @@ target_link_libraries(mobile
         Qt::Core
         Qt::Gui
         Qt::Widgets
+        Qt::Multimedia
         Qt::WebSockets
         Qt::Svg
         #shared

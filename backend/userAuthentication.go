@@ -28,8 +28,6 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	username := r.FormValue("username")
 	password := r.FormValue("password")
-	//	registerToken := r.FormValue("registerToken")
-	//	fmt.Println("token = ", registerToken)
 
 	//check db for username and password
 	query := `SELECT password FROM users WHERE username = $1`
@@ -139,7 +137,6 @@ func logoutHandler(w http.ResponseWriter, r *http.Request) {
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	log.Println("register")
 	if r.Method != http.MethodPost {
 		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
 		return
@@ -162,7 +159,6 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	query := `SELECT username FROM users WHERE username = $1`
 	rows, err := db.Query(ctx, query, username)
 	if err != nil {
-		log.Println("1")
 		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 	defer rows.Close()
@@ -181,7 +177,6 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	hashedPassword, _ := hashPassword(password)
 	err = db.QueryRow(ctx, query, username, hashedPassword).Scan(&userID)
 	if err != nil {
-		log.Println("2")
 		log.Printf("Failed to execute query %s with error %v\n", query, err)
 	}
 	delete(registerTokens, registerToken)

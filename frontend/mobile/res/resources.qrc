@@ -15,5 +15,7 @@
         <file alias="spacebar.svg">material-design-icons/space_bar_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
         <file alias="keyboard.svg">material-design-icons/keyboard_keys_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg</file>
         <file alias="NotoColorEmoji_W.ttf">NotoColorEmoji-font/NotoColorEmoji_WindowsCompatible.ttf</file>
+        <file alias="button_release.wav">sounds/button_release.wav</file>
+        <file alias="button_press.wav">sounds/button_press.wav</file>
     </qresource>
 </RCC>

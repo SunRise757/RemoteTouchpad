@@ -10,7 +10,7 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
 
-    int fontId = QFontDatabase::addApplicationFont(":res/NotoColorEmoji_W.ttf");
+    int fontId = QFontDatabase::addApplicationFont(":res/button_press.wav");
     
     if (fontId < 0) {
         qWarning() << "Could not load Noto Color Emoji";

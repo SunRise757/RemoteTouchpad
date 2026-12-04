@@ -37,12 +37,6 @@ func buttonDecoder(message string, userID int) {
 		case "button":
 			switch data["name"] {
 			//TODO replace mouse clicks with press/release & fix touchpad click+drag
-			case "buttonLeftClick":
-				mouseClick(1)
-			case "buttonMiddleClick":
-				mouseClick(2)
-			case "buttonRightClick":
-				mouseClick(3)
 			default:
 				macroDecoder(data, userID)
 			}
@@ -137,6 +131,7 @@ func checkDependencies() {
 }
 
 func macroDecoder(data map[string]any, userID int) {
+
 	actionName, ok := data["name"].(string)
 	if !ok {
 		return
@@ -145,6 +140,7 @@ func macroDecoder(data map[string]any, userID int) {
 	if !ok {
 		return
 	}
+
 	action, ok := userMacroCache[userID][actionName]
 	if !ok {
 		return

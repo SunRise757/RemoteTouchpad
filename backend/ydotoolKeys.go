@@ -1,6 +1,10 @@
 package main
 
 var ydotoolKeys = map[string]string{
+	"buttonLeftClick":   "272",
+	"buttonMiddleClick": "273",
+	"buttonRightClick":  "274",
+
 	"ESC":       "1",
 	"LEFTMETA":  "125",
 	"LEFTCTRL":  "29",
