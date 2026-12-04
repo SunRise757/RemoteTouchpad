@@ -16,6 +16,18 @@ Scrollbar::Scrollbar(QWidget *parent)
         this, [this](){
             emit Scrolled(1.0f);
     });
+    
+    
+    clickSound.setSource(QUrl("qrc:res/button_click.wav"));
+    clickSound.setVolume(0.5f);
+    connect(ui->buttonScrollDown, &QPushButton::pressed,
+        this, [this](){
+            clickSound.play();
+        });
+    connect(ui->buttonScrollUp, &QPushButton::pressed,
+        this, [this](){
+            clickSound.play();
+        });
 }
 
 Scrollbar::~Scrollbar()

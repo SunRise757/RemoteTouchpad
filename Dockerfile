@@ -40,8 +40,8 @@ RUN /opt/Qt/6.7.3/wasm_singlethread/bin/qt-cmake \
   
 #Building backend
 COPY backend/ /app/backend/
-RUN go -C /app/backend mod tidy
-RUN go -C /app/backend build -o /app/build/backend .
+RUN go -C /app/backend mod tidy \
+ && go -C /app/backend build -o /app/build/backend .
 
 FROM scratch AS artifact
 COPY --from=build /app/build/mobile /build/mobile

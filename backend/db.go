@@ -208,8 +208,12 @@ func getUserButtons(ctx context.Context, userID int) (m map[string]any, err erro
 		userMacroCache[userID][ub.Name] = ub
 	}
 
+	log.Println(m)
 	if !found {
 		m, err = createUserDefaultButtons(ctx, userID)
+	} else {
+		m["buttons"] = buttons
+		m["success"] = true
 	}
 
 	return

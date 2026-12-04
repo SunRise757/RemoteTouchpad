@@ -49,10 +49,11 @@ Touchpad::Touchpad(QWidget *parent)
     }
 
     connect(ui->scrollbar, &Scrollbar::Scrolled,
-        this, [this](float delta){
+        this, [this](float delta, bool silent){
             emit InputEvent(QJsonObject{
                 {"type", "scroll"},
-                {"dy", delta}
+                {"dy", delta},
+                {"silent", silent}
             });
     });
     connect(ui->openKeyboard, &QPushButton::clicked,
@@ -63,20 +64,18 @@ Touchpad::Touchpad(QWidget *parent)
     connect(ui->lineEdit, &QLineEdit::editingFinished,
         this, &Touchpad::textEdited);
     
-    pressSound.setSource(QUrl("qrc:res/button_press.wav"));
-    pressSound.setVolume(0.5f);
-    releaseSound.setSource(QUrl("qrc:res/button_release.wav"));
-    releaseSound.setVolume(0.5f);
+    clickSound.setSource(QUrl("qrc:res/button_click.wav"));
+    clickSound.setVolume(0.5f);
     connect(this, &Touchpad::InputEvent,
         this, [this](QJsonObject event){
-            if(event.contains("playSound") && event["playSound"] == false)
+            if(event.contains("silent") && event["silent"] == true)
                 return;
-            if(event.contains("type") && event["type"] == "button"){    
-                if (event["event"] == "release")
-                    this->releaseSound.play();
-                else
-                    this->pressSound.play();
-            }
+            if(event.contains("type") && event["type"] == "button")
+                if (event["event"] == "press"){
+                    qDebug("playing sound");
+                    
+                    this->clickSound.play();
+                }
         });
 }
 
@@ -85,37 +84,89 @@ Touchpad::~Touchpad(){
 }
 
 void Touchpad::mousePressEvent(QMouseEvent *event) {
+    if(!event->buttons().testFlag(Qt::LeftButton)) return;
     
-    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs)
+    singleClickTimer.stop();
+    //double tap should send press event and enter drag mode
+    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs){
         emit InputEvent(QJsonObject{
             {"type", "button"},
             {"name", "buttonLeftClick"},
             {"event", "press"},
-            {"playSound", false}
+            {"silent", true}
         });
-
-    if(event->buttons().testFlag(Qt::LeftButton)) {
-        lastMousePosition = {0, 0};
-        lastMousePressTime = QDateTime::currentMSecsSinceEpoch();
+        dragging = true;
     }
+
+
+    lastMousePosition = {0, 0};
+    lastMousePressTime = QDateTime::currentMSecsSinceEpoch();
     QWidget::mousePressEvent(event);
+ 
 }
 
 void Touchpad::mouseReleaseEvent(QMouseEvent *event) {
     lastMousePosition = {0, 0};
 
-    if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs 
-        || lastMouseReleaseTime - lastMousePressTime < clickTimeMs)
-        emit InputEvent(QJsonObject{
-            {"type", "button"},
-            {"name", "buttonLeftClick"},
-            {"event", "release"},
-            {"playSound", false}
-        });
-    if(event->buttons().testFlag(Qt::LeftButton)) {
-        lastMousePosition = {0, 0};
-        lastMouseReleaseTime = QDateTime::currentMSecsSinceEpoch();
+    //if we are in drag mode, only one press down event was sent
+    if (dragging) {
+        //if double tapping
+        if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs) {
+            emit InputEvent(QJsonObject{
+                {"type", "button"},
+                {"name", "buttonLeftClick"},
+                {"event", "release"},
+                {"silent", true}
+            });
+            emit InputEvent(QJsonObject{
+                {"type", "button"},
+                {"name", "buttonLeftClick"},
+                {"event", "press"},
+                {"silent", true}
+            });
+            emit InputEvent(QJsonObject{
+                {"type", "button"},
+                {"name", "buttonLeftClick"},
+                {"event", "release"},
+                {"silent", true}
+            });
+        } else {
+        //if actually dragging
+            emit InputEvent(QJsonObject{
+                {"type", "button"},
+                {"name", "buttonLeftClick"},
+                {"event", "release"},
+                {"silent", true}
+            });
+        }
     }
+    else {
+        //release on short tap = press + release 200ms later
+        if (QDateTime::currentMSecsSinceEpoch() - lastMousePressTime < clickTimeMs) {    
+            //|| lastMouseReleaseTime - lastMousePressTime < clickTimeMs)
+            emit InputEvent(QJsonObject{
+                {"type", "button"},
+                {"name", "buttonLeftClick"},
+                {"event", "press"},
+                {"silent", true}
+            });
+            connect(&singleClickTimer, &QTimer::timeout,
+            this, [this](){
+                emit InputEvent(QJsonObject{
+                    {"type", "button"},
+                    {"name", "buttonLeftClick"},
+                    {"event", "release"},
+                    {"silent", true}
+                });
+            });
+            singleClickTimer.start(clickTimeMs);
+        }
+    }
+    
+    dragging = false;
+    lastMousePosition = {0, 0};
+    lastMouseReleaseTime = QDateTime::currentMSecsSinceEpoch();
+
     QWidget::mouseReleaseEvent(event);
 }
 

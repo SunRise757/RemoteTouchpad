@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QPushButton>
 #include <QSoundEffect>
+#include <QTimer>
 
 #include "Scrollbar.h"
 
@@ -36,13 +37,14 @@ public slots:
 signals:
     void InputEvent(QJsonObject event);
 private:
-    QSoundEffect pressSound;
-    QSoundEffect releaseSound;
+    QSoundEffect clickSound;
 
     QVector<QPushButton*> l_buttons;
     QString lastSavedString;
     
-    int clickTimeMs = 500;
+    QTimer singleClickTimer;
+    bool dragging;
+    int clickTimeMs = 200;
     QPoint lastMousePosition{0, 0};
     qint64 lastMousePressTime;
     qint64 lastMouseReleaseTime;

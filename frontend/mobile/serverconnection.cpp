@@ -165,7 +165,6 @@ void ServerConnection::login(QString username, QString password) {
         if (reply->error() == QNetworkReply::NoError) {
             
             QByteArray replyData = reply->readAll();
-            qDebug() << replyData;
 
             QJsonParseError js;
             QJsonObject data = QJsonDocument::fromJson(replyData, &js).object();
@@ -204,7 +203,6 @@ void ServerConnection::protectedRoute(){
         if (reply->error() == QNetworkReply::NoError) {
             
             QByteArray replyData = reply->readAll();
-            qDebug() << replyData;
 
             QJsonParseError js;
             QJsonObject data = QJsonDocument::fromJson(replyData, &js).object();
@@ -242,7 +240,6 @@ void ServerConnection::requestButtons() {
         if (reply->error() == QNetworkReply::NoError) {
             
             QByteArray replyData = reply->readAll();
-            qDebug() << replyData;
 
             QJsonParseError js;
             QJsonObject data = QJsonDocument::fromJson(replyData, &js).object();
